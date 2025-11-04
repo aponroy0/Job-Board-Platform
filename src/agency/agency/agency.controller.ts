@@ -41,6 +41,6 @@ export class AgencyController {
 
   @Get('search/by-name')
   search(@Query('keyword') keyword: string) {
-    return this.agencyService.search(keyword);
+    return this.agencyService.searchByName(keyword);
   }
 }

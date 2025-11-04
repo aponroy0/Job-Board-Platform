@@ -12,7 +12,7 @@ export interface Agency {
 
 @Injectable()
 export class AgencyService {
-  private agencies: Agency[] = [];
+  private agencies: any[] = [];
 
   create(dto: CreateAgencyDto) {
     const newAgency: Agency = { id: Date.now().toString(), ...dto };
@@ -68,10 +68,22 @@ export class AgencyService {
     };
   }
 
-  search(keyword: string) {
-    const results = this.agencies.filter((a) =>
-      a.name.toLowerCase().includes(keyword.toLowerCase()),
-    );
-    return { message: 'Search results', total: results.length, data: results };
+searchByName(keyword: string) {
+  if (!keyword) {
+    return { message: 'Keyword required', total: 0, data: [] };
   }
+
+  const results = this.agencies.filter((a) =>
+    a?.name?.toLowerCase().includes(keyword.toLowerCase()),
+  );
+
+  return {
+    
+    message: 'Search results found',
+    
+    total: results.length,
+    data: results,
+  };
+}
+
 }
