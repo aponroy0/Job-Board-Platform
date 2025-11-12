@@ -28,7 +28,7 @@ export class AgencyController {
     FileInterceptor('file', {
       limits: { fileSize:   2 * 1024 * 1024 },
       fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(pdf|png|csv)$/)) {
+        if (!file.originalname.match(/\.(pdf)$/)) {
           return cb(new Error('Only PDF, PNG, or CSV files are allowed'), false);
         }
         cb(null, true);
