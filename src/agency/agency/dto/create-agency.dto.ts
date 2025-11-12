@@ -8,9 +8,9 @@ export class CreateAgencyDto {
   name: string;
 
   @IsEmail({}, { message: 'Invalid email address' })
-   @Matches(/^[A-Za-z0-9._%+-]+@aiub\.edu$/, {
-    message: 'Email must be an AIUB email (e.g., user@aiub.edu)',
-  })
+   //@Matches(/^[A-Za-z0-9._%+-]+@aiub\.edu$/, {
+    //message: 'Email must be an AIUB email (e.g., user@aiub.edu)',
+  //})
   email: string;
 
   @IsString()
