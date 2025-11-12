@@ -11,12 +11,14 @@ import {
   UseInterceptors,
   UploadedFile,
   ValidationPipe,
+  
   UsePipes,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyService } from './agency.service';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
+import { MulterError } from 'multer';
 
 
 
@@ -31,7 +33,7 @@ export class AgencyController {
       limits: { fileSize:   4 * 1024 * 1024 },
       fileFilter: (req, file, cb) => {
         if (!file.originalname.match(/\.(pdf)$/)) {
-          return cb(new Error('PDF'), false);
+          return cb(new MulterError('LIMIT_UNEXPECTED_FILE','pdf only'), false);
         }
         cb(null, true);
       },
