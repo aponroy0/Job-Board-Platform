@@ -29,7 +29,7 @@ export class AgencyController {
       limits: { fileSize:   4 * 1024 * 1024 },
       fileFilter: (req, file, cb) => {
         if (!file.originalname.match(/\.(pdf)$/)) {
-          return cb(new Error('Only PDF, PNG, or CSV files are allowed'), false);
+          return cb(new Error('Only PDF files are allowed'), false);
         }
         cb(null, true);
       },
