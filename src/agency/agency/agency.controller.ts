@@ -11,6 +11,7 @@ import {
   UseInterceptors,
   UploadedFile,
   ValidationPipe,
+  UsePipes,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyService } from './agency.service';
@@ -22,8 +23,9 @@ import { UpdateAgencyDto } from './dto/update-agency.dto';
 @Controller('agency')
 export class AgencyController {
   constructor(private readonly agencyService: AgencyService) {}
-
+  
   @Post()
+  @UsePipes(new ValidationPipe())
   @UseInterceptors(
     FileInterceptor('file', {
       limits: { fileSize:   4 * 1024 * 1024 },
@@ -36,7 +38,7 @@ export class AgencyController {
     }),
   )
   create(
-    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+    @Body()
     createAgencyDto: CreateAgencyDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {

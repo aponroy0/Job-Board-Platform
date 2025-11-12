@@ -1,8 +1,8 @@
-import { IsString, IsEmail, Matches, MinLength, IsOptional } from 'class-validator';
+import { IsString, IsEmail, Matches, MinLength, IsOptional, IsDefined } from 'class-validator';
 
 
 export class CreateAgencyDto {
-  @IsOptional()
+  @IsDefined({message : 'Name is required'})
   @IsString()
   @Matches(/^[a-zA-Z0-9 ]+$/, { message: 'Name must not contain special characters' })
   name: string;
@@ -13,7 +13,6 @@ export class CreateAgencyDto {
   })
   email: string;
 
-  @IsOptional()
   @IsString()
   @MinLength(6, { message: 'Password must be at least 6 characters long' })
   @Matches(/(?=.*[a-z])/, { message: 'Password must contain at least one lowercase letter' })
