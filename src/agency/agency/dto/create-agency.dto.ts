@@ -1,4 +1,4 @@
-import { IsString, IsEmail, Matches, MinLength, IsOptional, IsDefined } from 'class-validator';
+import { IsString, IsEmail, Matches, MinLength , IsDefined } from 'class-validator';
 
 
 export class CreateAgencyDto {
