@@ -18,7 +18,7 @@ import { FileInterceptor } from '@nestjs/platform-express';
 import { AgencyService } from './agency.service';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
-import { MulterError } from 'multer';
+import { diskStorage, MulterError } from 'multer';
 
 
 
@@ -37,7 +37,15 @@ export class AgencyController {
         }
         cb(null, true);
       },
-    }),
+      storage: diskStorage({
+        destination: './uploads/agencies',
+        filename: (req, file, cb) => {
+          const uniqueSuffix = Date.now();
+          const originalName = file.originalname.replace(/\s+/g, '_');
+          cb(null, uniqueSuffix + '-' + originalName);
+        }
+      }),
+    })
   )
   create(
     @Body()
