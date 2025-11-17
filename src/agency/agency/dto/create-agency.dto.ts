@@ -1,4 +1,4 @@
-import { IsString, IsEmail, Matches, MinLength , IsDefined } from 'class-validator';
+import { IsString, IsEmail, Matches, MinLength , IsDefined, IsNotEmpty } from 'class-validator';
 
 
 export class CreateAgencyDto {
@@ -22,6 +22,7 @@ export class CreateAgencyDto {
   @Matches(/^01\d+$/, { message: 'Phone number must start with 01' })
   phone: string;
 
+  @IsNotEmpty({message : 'Description is required'})
   @IsString()
   description?: string;
 }
