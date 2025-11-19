@@ -1,102 +1,95 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import { Agency } from './agency.entity';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
-
-
-export interface Agency {
-  id: string;
-  name: string;
-  email: string;
-  password?: string;
-  phone?: string;
-  description?: string;
-  fileName?: string;
-}
-
-
+import { UpdateCountryDto } from './dto/update-country.dto';
 
 @Injectable()
 export class AgencyService {
-  private agencies: Agency[] = [];
+  constructor(
+    @InjectRepository(Agency)
+    private readonly agencyRepo: Repository<Agency>,
+  ) {}
 
-  create(dto: CreateAgencyDto, file?: Express.Multer.File) {
-    const newAgency: Agency = {
-      id: Date.now().toString(),
-      ...dto,
-      fileName: file?.originalname,
-    };
-    this.agencies.push(newAgency);
-    return { message: 'Agency created successfully', data: newAgency };
-
-
+  async create(dto: CreateAgencyDto) {
+    const agency = this.agencyRepo.create(dto);
+    await this.agencyRepo.save(agency);
+    return { message: 'Agency created successfully', data: agency };
   }
 
-  findAll(page = 1, limit = 10) {
-    const start = (page - 1) * limit;
-    const end = page * limit;
-    return {
-      message: 'All agencies fetched successfully',
-      data: this.agencies.slice(start, end),
-      total: this.agencies.length,
-      page,
-      limit,
-    };
+  async findAll(page = 1, limit = 10) {
+    const [data, total] = await this.agencyRepo.findAndCount({
+      skip: (page - 1) * limit,
+      take: limit,
+    });
+    return { message: 'All agencies fetched', data, total, page, limit };
   }
 
-
-
-  findOne(id: string) {
-    const agency = this.agencies.find((a) => a.id === id);
-    if (!agency) return { message: 'Agency not found' };
+  async findOne(id: number) {
+    const agency = await this.agencyRepo.findOne({ where: { id } });
+    if (!agency) throw new NotFoundException('Agency not found');
     return { message: 'Agency found', data: agency };
-  
-
-}
-
-  update(id: string, dto: UpdateAgencyDto) {
-    const index = this.agencies.findIndex((a) => a.id === id);
-    if (index === -1) return { message: 'Agency not found' };
-    this.agencies[index] = { ...this.agencies[index], ...dto };
-    return { message: 'Agency updated successfully', data: this.agencies[index] };}
-
-  partialUpdate(id: string, dto: UpdateAgencyDto) 
-{
-    return this.update(id, dto);
- 
   }
 
-  remove(id: string) {
+  async update(id: number, dto: UpdateAgencyDto) {
+    const agency = await this.agencyRepo.findOne({ where: { id } });
+    if (!agency) throw new NotFoundException('Agency not found');
+    Object.assign(agency, dto);
+    await this.agencyRepo.save(agency);
+    return { message: 'Agency updated successfully', data: agency };
+  }
 
-    const index = this.agencies.findIndex((a) => a.id === id);
-    if (index === -1) return { message: 'Agency not found' };
-    this.agencies.splice(index, 1);
+  async partialUpdate(id: number, dto: UpdateAgencyDto) {
+    return this.update(id, dto);
+  }
+
+  async remove(id: number) {
+    const agency = await this.agencyRepo.findOne({ where: { id } });
+    if (!agency) throw new NotFoundException('Agency not found');
+    await this.agencyRepo.remove(agency);
     return { message: 'Agency deleted successfully' };
   }
 
-  getAgencyJobs(id: string) {
-    const agency = this.agencies.find((a) => a.id === id);
-    if (!agency) return { message: 'Agency not found' };
+  async updateCountry(id: number, dto: UpdateCountryDto) {
+    const agency = await this.agencyRepo.findOne({ where: { id } });
+    if (!agency) throw new NotFoundException('Agency not found');
+    agency.country = dto.country;
+    await this.agencyRepo.save(agency);
+    return { message: 'Country updated successfully', data: agency };
+  }
+
+  async getByJoiningDate(date: string) {
+    const users = await this.agencyRepo
+      .createQueryBuilder('agency')
+      .where('DATE(agency.joiningDate) = :date', { date })
+      .getMany();
+    return { message: 'Users fetched', total: users.length, data: users };
+  }
+
+  async getDefaultCountryUsers() {
+    const users = await this.agencyRepo.find({ where: { country: 'Unknown' } });
+    return { message: 'Users fetched', total: users.length, data: users };
+  }
+
+  async searchByName(keyword: string) {
+    const users = await this.agencyRepo
+      .createQueryBuilder('agency')
+      .where('LOWER(agency.name) LIKE :keyword', { keyword: `%${keyword.toLowerCase()}%` })
+      .getMany();
+    return { message: 'Search results', total: users.length, data: users };
+  }
+
+  async getAgencyJobs(id: number) {
+    const agency = await this.agencyRepo.findOne({ where: { id } });
+    if (!agency) throw new NotFoundException('Agency not found');
     return {
       message: `Jobs under agency ${agency.name}`,
       data: [
         { id: 1, title: 'Frontend Developer' },
         { id: 2, title: 'Backend Engineer' },
       ],
-    };
-  }
-
-  searchByName(keyword: string) {
-    if (!keyword || keyword.trim() === '') {
-      return { message: 'Keyword required', total: 0, data: [] };
-    }
-    const results = this.agencies.filter((a) =>
-      a?.name?.toLowerCase().includes(keyword.toLowerCase()),
-    );
-
-    return {
-      message: 'Search results found',
-      total: results.length,
-      data: results,
     };
   }
 }

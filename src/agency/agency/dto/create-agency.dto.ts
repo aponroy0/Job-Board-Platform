@@ -25,4 +25,14 @@ export class CreateAgencyDto {
   @IsNotEmpty({message : 'Description is required'})
   @IsString()
   description?: string;
+  agencyRepo: any;
+  
+  create(dto: CreateAgencyDto) {
+  const agency = this.agencyRepo.create(dto);
+  return this.agencyRepo.save(agency);
+}
+
+  @IsString()
+country?: string; 
+  
 }

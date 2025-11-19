@@ -1,4 +1,4 @@
-import { IsString, IsOptional, Matches, MinLength } from 'class-validator';
+import { IsString, IsOptional, Matches, MinLength, MaxLength } from 'class-validator';
 
 export class UpdateAgencyDto {
   @IsOptional()
@@ -20,4 +20,9 @@ export class UpdateAgencyDto {
   @IsOptional()
   @IsString()
   description?: string;
+
+   @IsOptional()
+  @IsString()
+  @MaxLength(30)
+  country?: string;
 }

@@ -11,29 +11,28 @@ import {
   UseInterceptors,
   UploadedFile,
   ValidationPipe,
-  
   UsePipes,
+  ParseIntPipe,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { diskStorage, MulterError } from 'multer';
 import { AgencyService } from './agency.service';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
-import { diskStorage, MulterError } from 'multer';
-
-
+import { UpdateCountryDto } from './dto/update-country.dto';
 
 @Controller('agency')
 export class AgencyController {
   constructor(private readonly agencyService: AgencyService) {}
-  
+
   @Post()
-  @UsePipes(new ValidationPipe())
+  @UsePipes(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
   @UseInterceptors(
     FileInterceptor('file', {
-      limits: { fileSize:   4 * 1024 * 1024 },
+      limits: { fileSize: 4 * 1024 * 1024 },
       fileFilter: (req, file, cb) => {
         if (!file.originalname.match(/\.(pdf)$/)) {
-          return cb(new MulterError('LIMIT_UNEXPECTED_FILE','pdf only'), false);
+          return cb(new MulterError('LIMIT_UNEXPECTED_FILE', 'pdf only'), false);
         }
         cb(null, true);
       },
@@ -43,16 +42,16 @@ export class AgencyController {
           const uniqueSuffix = Date.now();
           const originalName = file.originalname.replace(/\s+/g, '_');
           cb(null, uniqueSuffix + '-' + originalName);
-        }
+        },
       }),
-    })
+    }),
   )
   create(
-    @Body()
-    createAgencyDto: CreateAgencyDto,
+    @Body() dto: CreateAgencyDto,
     @UploadedFile() file?: Express.Multer.File,
   ) {
-    return this.agencyService.create(createAgencyDto, file);
+    if (file) dto['fileName'] = file.originalname;
+    return this.agencyService.create(dto);
   }
 
   @Get()
@@ -64,13 +63,13 @@ export class AgencyController {
   }
 
   @Get(':id')
-  findOne(@Param('id', new ValidationPipe()) id: string) {
+  findOne(@Param('id', ParseIntPipe) id: number) {
     return this.agencyService.findOne(id);
   }
 
   @Put(':id')
   update(
-    @Param('id', new ValidationPipe()) id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
     updateDto: UpdateAgencyDto,
   ) {
@@ -79,7 +78,7 @@ export class AgencyController {
 
   @Patch(':id')
   partialUpdate(
-    @Param('id', new ValidationPipe()) id: string,
+    @Param('id', ParseIntPipe) id: number,
     @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
     updateDto: UpdateAgencyDto,
   ) {
@@ -87,12 +86,12 @@ export class AgencyController {
   }
 
   @Delete(':id')
-  remove(@Param('id', new ValidationPipe()) id: string) {
+  remove(@Param('id', ParseIntPipe) id: number) {
     return this.agencyService.remove(id);
   }
 
   @Get(':id/jobs')
-  getAgencyJobs(@Param('id', new ValidationPipe()) id: string) {
+  getAgencyJobs(@Param('id', ParseIntPipe) id: number) {
     return this.agencyService.getAgencyJobs(id);
   }
 
@@ -102,5 +101,24 @@ export class AgencyController {
       return { message: 'Keyword is required', total: 0, data: [] };
     }
     return this.agencyService.searchByName(keyword);
+  }
+
+  @Patch(':id/country')
+  updateCountry(
+    @Param('id', ParseIntPipe) id: number,
+    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
+    dto: UpdateCountryDto,
+  ) {
+    return this.agencyService.updateCountry(id, dto);
+  }
+
+  @Get('by-date')
+  getByJoiningDate(@Query('date', new ValidationPipe()) date: string) {
+    return this.agencyService.getByJoiningDate(date);
+  }
+
+  @Get('default-country')
+  getDefaultCountryUsers() {
+    return this.agencyService.getDefaultCountryUsers();
   }
 }
