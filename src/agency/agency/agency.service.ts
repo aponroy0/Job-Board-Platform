@@ -13,7 +13,7 @@ export class AgencyService {
     private readonly agencyRepo: Repository<Agency>,
   ) {}
 
-  async create(dto: CreateAgencyDto) {
+  async create(dto: CreateAgencyDto & { fileName?: string }) {
     const agency = this.agencyRepo.create(dto);
     await this.agencyRepo.save(agency);
     return { message: 'Agency created successfully', data: agency };
@@ -79,17 +79,5 @@ export class AgencyService {
       .where('LOWER(agency.name) LIKE :keyword', { keyword: `%${keyword.toLowerCase()}%` })
       .getMany();
     return { message: 'Search results', total: users.length, data: users };
-  }
-
-  async getAgencyJobs(id: number) {
-    const agency = await this.agencyRepo.findOne({ where: { id } });
-    if (!agency) throw new NotFoundException('Agency not found');
-    return {
-      message: `Jobs under agency ${agency.name}`,
-      data: [
-        { id: 1, title: 'Frontend Developer' },
-        { id: 2, title: 'Backend Engineer' },
-      ],
-    };
   }
 }

@@ -1,21 +1,9 @@
 import {
-  Controller,
-  Get,
-  Post,
-  Put,
-  Patch,
-  Delete,
-  Body,
-  Param,
-  Query,
-  UseInterceptors,
-  UploadedFile,
-  ValidationPipe,
-  UsePipes,
-  ParseIntPipe,
+  Controller, Get, Post, Put, Patch, Delete, Body, Param, Query,
+  UseInterceptors, UploadedFile, ValidationPipe, UsePipes
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage, MulterError } from 'multer';
+import { MulterError, diskStorage } from 'multer';
 import { AgencyService } from './agency.service';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
@@ -31,7 +19,7 @@ export class AgencyController {
     FileInterceptor('file', {
       limits: { fileSize: 4 * 1024 * 1024 },
       fileFilter: (req, file, cb) => {
-        if (!file.originalname.match(/\.(pdf)$/)) {
+        if (!file.originalname.match(/\.pdf$/)) {
           return cb(new MulterError('LIMIT_UNEXPECTED_FILE', 'pdf only'), false);
         }
         cb(null, true);
@@ -40,75 +28,47 @@ export class AgencyController {
         destination: './uploads/agencies',
         filename: (req, file, cb) => {
           const uniqueSuffix = Date.now();
-          const originalName = file.originalname.replace(/\s+/g, '_');
-          cb(null, uniqueSuffix + '-' + originalName);
+          const clean = file.originalname.replace(/\s+/g, '_');
+          cb(null, `${uniqueSuffix}-${clean}`);
         },
       }),
     }),
   )
-  create(
-    @Body() dto: CreateAgencyDto,
-    @UploadedFile() file?: Express.Multer.File,
-  ) {
-    if (file) dto['fileName'] = file.originalname;
-    return this.agencyService.create(dto);
+  create(@Body() dto: CreateAgencyDto, @UploadedFile() file?: Express.Multer.File) {
+    return this.agencyService.create({ ...dto, fileName: file?.filename });
   }
 
   @Get()
-  findAll(
-    @Query('page', new ValidationPipe({ transform: true })) page = 1,
-    @Query('limit', new ValidationPipe({ transform: true })) limit = 10,
-  ) {
+  findAll(@Query('page', new ValidationPipe({ transform: true })) page = 1,
+          @Query('limit', new ValidationPipe({ transform: true })) limit = 10) {
     return this.agencyService.findAll(page, limit);
   }
 
   @Get(':id')
-  findOne(@Param('id', ParseIntPipe) id: number) {
+  findOne(@Param('id', new ValidationPipe()) id: number) {
     return this.agencyService.findOne(id);
   }
 
   @Put(':id')
-  update(
-    @Param('id', ParseIntPipe) id: number,
-    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
-    updateDto: UpdateAgencyDto,
-  ) {
-    return this.agencyService.update(id, updateDto);
+  update(@Param('id', new ValidationPipe()) id: number,
+         @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })) dto: UpdateAgencyDto) {
+    return this.agencyService.update(id, dto);
   }
 
   @Patch(':id')
-  partialUpdate(
-    @Param('id', ParseIntPipe) id: number,
-    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
-    updateDto: UpdateAgencyDto,
-  ) {
-    return this.agencyService.partialUpdate(id, updateDto);
+  partialUpdate(@Param('id', new ValidationPipe()) id: number,
+                @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })) dto: UpdateAgencyDto) {
+    return this.agencyService.partialUpdate(id, dto);
   }
 
   @Delete(':id')
-  remove(@Param('id', ParseIntPipe) id: number) {
+  remove(@Param('id', new ValidationPipe()) id: number) {
     return this.agencyService.remove(id);
   }
 
-  @Get(':id/jobs')
-  getAgencyJobs(@Param('id', ParseIntPipe) id: number) {
-    return this.agencyService.getAgencyJobs(id);
-  }
-
-  @Get('search/by-name')
-  search(@Query('keyword', new ValidationPipe()) keyword: string) {
-    if (!keyword || keyword.trim() === '') {
-      return { message: 'Keyword is required', total: 0, data: [] };
-    }
-    return this.agencyService.searchByName(keyword);
-  }
-
   @Patch(':id/country')
-  updateCountry(
-    @Param('id', ParseIntPipe) id: number,
-    @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true }))
-    dto: UpdateCountryDto,
-  ) {
+  updateCountry(@Param('id', new ValidationPipe()) id: number,
+                @Body(new ValidationPipe({ whitelist: true, forbidNonWhitelisted: true })) dto: UpdateCountryDto) {
     return this.agencyService.updateCountry(id, dto);
   }
 
@@ -120,5 +80,10 @@ export class AgencyController {
   @Get('default-country')
   getDefaultCountryUsers() {
     return this.agencyService.getDefaultCountryUsers();
+  }
+
+  @Get('search/by-name')
+  search(@Query('keyword', new ValidationPipe()) keyword: string) {
+    return this.agencyService.searchByName(keyword);
   }
 }
