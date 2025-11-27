@@ -11,11 +11,6 @@ import { AppService } from './app.service';
 
 @Module({
   imports: [
-    AdminModule,
-    AgencyModule,
-    EmployeeModule,
-    JobseekerModule,
-
     TypeOrmModule.forRoot({
   type: 'postgres',
   host: 'localhost',
