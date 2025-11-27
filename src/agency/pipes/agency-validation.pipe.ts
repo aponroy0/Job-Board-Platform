@@ -11,7 +11,10 @@ export class AgencyValidationPipe implements PipeTransform<any> {
     const object = plainToClass(metatype, value);
     const errors = await validate(object);
     if (errors.length > 0) {
-      throw new BadRequestException('Validation failed');
+      const messages = errors
+        .map(err => (err.constraints ? Object.values(err.constraints) : []))
+        .flat();
+      throw new BadRequestException({ message: 'Validation failed', errors: messages });
     }
     return value;
   }

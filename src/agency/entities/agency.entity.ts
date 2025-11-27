@@ -15,6 +15,6 @@ export class Agency {
   @Column()
   password: string;
 
-  @OneToMany(() => Client, (client) => client.agency)
+  @OneToMany(() => Client, (client) => client.agency, { cascade: true })
   clients: Client[];
 }

@@ -1,5 +1,6 @@
-import { Entity, PrimaryGeneratedColumn, Column, ManyToOne } from 'typeorm';
+import { Entity, PrimaryGeneratedColumn, Column, ManyToOne, OneToMany } from 'typeorm';
 import { Client } from './client.entity';
+import { Application } from './application.entity';
 
 @Entity()
 export class Job {
@@ -12,6 +13,12 @@ export class Job {
   @Column('text')
   description: string;
 
-  @ManyToOne(() => Client, (client) => client.jobs)
+  @Column({ nullable: true })
+  attachment?: string;
+
+  @ManyToOne(() => Client, (client) => client.jobs, { onDelete: 'CASCADE' })
   client: Client;
+
+  @OneToMany(() => Application, (application) => application.job, { cascade: true })
+  applications: Application[];
 }

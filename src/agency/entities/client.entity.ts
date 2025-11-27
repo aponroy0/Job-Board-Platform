@@ -10,9 +10,12 @@ export class Client {
   @Column()
   companyName: string;
 
-  @ManyToOne(() => Agency, (agency) => agency.clients)
+  @Column({ nullable: true })
+  email?: string;
+
+  @ManyToOne(() => Agency, (agency) => agency.clients, { onDelete: 'CASCADE' })
   agency: Agency;
 
-  @OneToMany(() => Job, (job) => job.client)
+  @OneToMany(() => Job, (job) => job.client, { cascade: true })
   jobs: Job[];
 }

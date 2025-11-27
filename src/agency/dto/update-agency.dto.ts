@@ -23,4 +23,8 @@ export class UpdateAgencyDto {
   @IsString()
   @Length(10, 20)
   phoneNumber?: string;
+
+  @IsOptional()
+  @IsString()
+  password?: string;
 }
