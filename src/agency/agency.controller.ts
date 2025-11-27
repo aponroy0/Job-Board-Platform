@@ -104,10 +104,6 @@ export class AgencyController {
     return this.agencyService.deleteJob(jobId);
   }
 
-  // --------------------
-  // APPLICATION ROUTES
-  // --------------------
-
   // Public: candidate applies to a job (resume file optional)
   @Post('job/:jobId/apply')
   @UseInterceptors(FileInterceptor('resume', fileUploadOptions))
