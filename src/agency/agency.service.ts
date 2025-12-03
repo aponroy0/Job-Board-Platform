@@ -22,7 +22,7 @@ export class AgencyService {
     private jwtService: JwtService,
   ) {}
 
-  // --- Agency CRUD & Auth (same as before) ---
+  
   async createAgency(dto: CreateAgencyDto) {
     const existing = await this.agencyRepo.findOneBy({ email: dto.email });
     if (existing) {
@@ -156,7 +156,7 @@ export class AgencyService {
 
     if (dto.status && dto.status !== app.status) {
       app.status = dto.status;
-      // If shortlisted, notify candidate by email if we have candidateEmail
+    
       if (dto.status === 'shortlisted' && app.candidateEmail) {
         try {
           await sendEmail(
