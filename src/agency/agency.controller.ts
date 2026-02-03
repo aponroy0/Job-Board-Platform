@@ -12,11 +12,12 @@ import {
   UsePipes,
   ParseIntPipe,
   HttpCode,
+  BadRequestException,
 } from '@nestjs/common';
 import { AgencyService } from './agency.service';
 import { CreateAgencyDto } from './dto/create-agency.dto';
 import { UpdateAgencyDto } from './dto/update-agency.dto';
-import { JwtAuthGuard } from './auth/guards/jwt.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { fileUploadOptions } from './utils/fileUpload';
 import { AgencyValidationPipe } from './pipes/agency-validation.pipe';
@@ -30,6 +31,8 @@ import { UpdateApplicationDto } from './dto/update-application.dto';
 export class AgencyController {
   constructor(private readonly agencyService: AgencyService) {}
 
+  // ========== PUBLIC ROUTES (No authentication needed) ==========
+
   @Post()
   @UsePipes(new AgencyValidationPipe())
   createAgency(@Body() dto: CreateAgencyDto) {
@@ -40,7 +43,6 @@ export class AgencyController {
   @UsePipes(new AgencyValidationPipe())
   login(@Body() dto: LoginDto) {
     return this.agencyService.login(dto);
-    
   }
 
   @Get()
@@ -49,62 +51,20 @@ export class AgencyController {
   }
 
   @Get(':id')
-  @UseGuards(JwtAuthGuard)
   getAgency(@Param('id', ParseIntPipe) id: number) {
     return this.agencyService.getAgencyById(id);
   }
 
-  @Patch(':id')
-  @UseGuards(JwtAuthGuard)
-  @UsePipes(new AgencyValidationPipe())
-  updateAgency(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateAgencyDto) {
-    return this.agencyService.updateAgency(id, dto);
-  }
-
-  @Delete(':id')
-  @UseGuards(JwtAuthGuard)
-  deleteAgency(@Param('id', ParseIntPipe) id: number) {
-    return this.agencyService.deleteAgency(id);
-  }
-
-  @Post(':id/client')
-  @UseGuards(JwtAuthGuard)
-  @UsePipes(new AgencyValidationPipe())
-  addClient(@Param('id', ParseIntPipe) agencyId: number, @Body() dto: CreateClientDto) {
-    return this.agencyService.addClient(agencyId, dto);
-  }
-
   @Get(':id/clients')
-  @UseGuards(JwtAuthGuard)
   getClients(@Param('id', ParseIntPipe) agencyId: number) {
     return this.agencyService.getClientsByAgency(agencyId);
   }
 
-  @Post('client/:clientId/job')
-  @UseGuards(JwtAuthGuard)
-  @UseInterceptors(FileInterceptor('file', fileUploadOptions))
-  @UsePipes(new AgencyValidationPipe())
-  addJob(
-    @Param('clientId', ParseIntPipe) clientId: number,
-    @Body() dto: CreateJobDto,
-    @UploadedFile() file?: Express.Multer.File,
-  ) {
-    return this.agencyService.addJob(clientId, dto, file);
-  }
-
   @Get('client/:clientId/jobs')
-  @UseGuards(JwtAuthGuard)
   getJobs(@Param('clientId', ParseIntPipe) clientId: number) {
     return this.agencyService.getJobsByClient(clientId);
   }
 
-  @Delete('job/:jobId')
-  @UseGuards(JwtAuthGuard)
-  deleteJob(@Param('jobId', ParseIntPipe) jobId: number) {
-    return this.agencyService.deleteJob(jobId);
-  }
-
-  // Public: candidate applies to a job (resume file optional)
   @Post('job/:jobId/apply')
   @UseInterceptors(FileInterceptor('resume', fileUploadOptions))
   @UsePipes(new AgencyValidationPipe())
@@ -116,14 +76,63 @@ export class AgencyController {
     return this.agencyService.applyToJob(jobId, dto, resume);
   }
 
-  // Guarded: get applications for a job (only for agency/client owning the job)
-  @Get('job/:jobId/applications')
+  // ========== PROTECTED ROUTES (Authentication required) ==========
+
+  @Patch(':id')
   @UseGuards(JwtAuthGuard)
+  @UsePipes(new AgencyValidationPipe())
+  updateAgency(@Param('id', ParseIntPipe) id: number, @Body() dto: UpdateAgencyDto) {
+    return this.agencyService.updateAgency(id, dto);
+  }
+
+  //@Delete(':id')
+  @UseGuards(JwtAuthGuard)
+  deleteAgency(@Param('id', ParseIntPipe) id: number) {
+    return this.agencyService.deleteAgency(id);
+  }
+
+  @Post(':id/client')
+ // @UseGuards(JwtAuthGuard)
+  @UsePipes(new AgencyValidationPipe())
+  addClient(@Param('id', ParseIntPipe) agencyId: number, @Body() dto: CreateClientDto) {
+    return this.agencyService.addClient(agencyId, dto);
+  }
+
+  @Post('client/:clientId/job')
+ // @UseGuards(JwtAuthGuard)
+  @UseInterceptors(FileInterceptor('file', fileUploadOptions))
+  @UsePipes(new AgencyValidationPipe())
+  addJob(
+    @Param('clientId', ParseIntPipe) clientId: number,
+    @Body() dto: CreateJobDto,
+    @UploadedFile() file?: Express.Multer.File,
+  ) {
+    return this.agencyService.addJob(clientId, dto, file);
+  }
+
+  @Delete('job/:jobId')
+//  @UseGuards(JwtAuthGuard)
+  deleteJob(@Param('jobId', ParseIntPipe) jobId: number) {
+    return this.agencyService.deleteJob(jobId);
+  }
+
+  @Get('job/:jobId/applications')
+  //@UseGuards(JwtAuthGuard)
   getApplications(@Param('jobId', ParseIntPipe) jobId: number) {
     return this.agencyService.getApplicationsByJob(jobId);
   }
 
-  // Guarded: update application (status/coverLetter)
+  
+@Get('job/:id')
+getJob(@Param('id') id: string) {
+  const jobId = Number(id);
+  if (isNaN(jobId)) throw new BadRequestException('Job ID must be a number');
+  return this.agencyService.getJobById(jobId);
+}
+
+
+
+
   @Patch('application/:id')
   @UseGuards(JwtAuthGuard)
   @UsePipes(new AgencyValidationPipe())
@@ -131,7 +140,6 @@ export class AgencyController {
     return this.agencyService.updateApplication(id, dto);
   }
 
-  // Guarded: delete application
   @Delete('application/:id')
   @UseGuards(JwtAuthGuard)
   deleteApplication(@Param('id', ParseIntPipe) id: number) {

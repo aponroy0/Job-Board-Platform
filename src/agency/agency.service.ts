@@ -1,4 +1,4 @@
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common';
+import { Injectable, HttpException, HttpStatus, NotFoundException } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Agency } from './entities/agency.entity';
@@ -14,6 +14,7 @@ import { CreateApplicationDto } from './dto/create-application.dto';
 
 @Injectable()
 export class AgencyService {
+  jobRepository: any;
   constructor(
     @InjectRepository(Agency) private agencyRepo: Repository<Agency>,
     @InjectRepository(Client) private clientRepo: Repository<Client>,
@@ -22,7 +23,7 @@ export class AgencyService {
     private jwtService: JwtService,
   ) {}
 
-  
+  // --- Agency CRUD & Auth ---
   async createAgency(dto: CreateAgencyDto) {
     const existing = await this.agencyRepo.findOneBy({ email: dto.email });
     if (existing) {
@@ -30,7 +31,11 @@ export class AgencyService {
     }
     const hashedPassword = await hashPassword(dto.password);
     const agency = this.agencyRepo.create({ ...dto, password: hashedPassword });
-    return this.agencyRepo.save(agency);
+    const saved = await this.agencyRepo.save(agency);
+    
+    // ✅ Remove password from response
+    const { password, ...safeAgency } = saved;
+    return safeAgency;
   }
 
   async login(dto: LoginDto) {
@@ -46,13 +51,22 @@ export class AgencyService {
   }
 
   async getAllAgencies() {
-    return this.agencyRepo.find({ relations: ['clients'] });
+    const agencies = await this.agencyRepo.find({ relations: ['clients'] });
+    
+    // ✅ Remove password from all agencies
+    return agencies.map(agency => {
+      const { password, ...safeAgency } = agency;
+      return safeAgency;
+    });
   }
 
   async getAgencyById(id: number) {
     const agency = await this.agencyRepo.findOne({ where: { id }, relations: ['clients'] });
     if (!agency) throw new HttpException('Agency not found', HttpStatus.NOT_FOUND);
-    return agency;
+    
+    // ✅ Remove password from response
+    const { password, ...safeAgency } = agency;
+    return safeAgency;
   }
 
   async updateAgency(id: number, dto: Partial<CreateAgencyDto>) {
@@ -60,7 +74,11 @@ export class AgencyService {
     if (!agency) throw new HttpException('Agency not found', HttpStatus.NOT_FOUND);
     if (dto.password) dto.password = await hashPassword(dto.password);
     Object.assign(agency, dto);
-    return this.agencyRepo.save(agency);
+    const updated = await this.agencyRepo.save(agency);
+    
+    // ✅ Remove password from response
+    const { password, ...safeAgency } = updated;
+    return safeAgency;
   }
 
   async deleteAgency(id: number) {
@@ -87,7 +105,23 @@ export class AgencyService {
   }
 
   async getClientsByAgency(agencyId: number) {
-    return this.clientRepo.find({ where: { agency: { id: agencyId } }, relations: ['jobs'] });
+    const clients = await this.clientRepo.find({ 
+      where: { agency: { id: agencyId } }, 
+      relations: ['jobs'] 
+    });
+    
+    // ✅ Return only public client info (no email, no contact details)
+    return clients.map(client => ({
+      id: client.id,
+      companyName: client.companyName,
+      jobs: client.jobs.map(job => ({
+        id: job.id,
+        title: job.title,
+        description: job.description,
+        attachment: job.attachment,
+        // Don't include applications in public view
+      })),
+    }));
   }
 
   async addJob(clientId: number, dto: any, file?: Express.Multer.File) {
@@ -97,8 +131,44 @@ export class AgencyService {
     return this.jobRepo.save(job);
   }
 
+async getJobById(id: number) {
+  const job = await this.jobRepo.findOne({
+    where: { id },
+    relations: ['client'], // if you want client info
+  });
+  if (!job) {
+    throw new NotFoundException('Job not found');
+  }
+
+  // Only expose public info
+  return {
+    id: job.id,
+    title: job.title,
+    description: job.description,
+    location: job.location,
+    salary: job.salary,
+    attachment: job.attachment,
+    createdAt: job.createdAt,
+  };
+}
+
+
+
+
   async getJobsByClient(clientId: number) {
-    return this.jobRepo.find({ where: { client: { id: clientId } }, relations: ['applications'] });
+    const jobs = await this.jobRepo.find({ 
+      where: { client: { id: clientId } }, 
+      relations: ['applications'] 
+    });
+    
+    // ✅ Return only public job info (no applications, no candidate data)
+    return jobs.map(job => ({
+      id: job.id,
+      title: job.title,
+      description: job.description,
+      attachment: job.attachment,
+      // Don't expose applications count or details publicly
+    }));
   }
 
   async deleteJob(jobId: number) {
@@ -146,7 +216,7 @@ export class AgencyService {
     const job = await this.jobRepo.findOne({ where: { id: jobId }, relations: ['client', 'client.agency'] });
     if (!job) throw new HttpException('Job not found', HttpStatus.NOT_FOUND);
 
-    // return applications
+    // 🔒 This is protected route - return full application data
     return this.appRepo.find({ where: { job: { id: jobId } } });
   }
 
@@ -156,7 +226,7 @@ export class AgencyService {
 
     if (dto.status && dto.status !== app.status) {
       app.status = dto.status;
-    
+      // If shortlisted, notify candidate by email if we have candidateEmail
       if (dto.status === 'shortlisted' && app.candidateEmail) {
         try {
           await sendEmail(

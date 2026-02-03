@@ -21,4 +21,7 @@ export class Job {
 
   @OneToMany(() => Application, (application) => application.job, { cascade: true })
   applications: Application[];
+  location: any;
+  salary: any;
+  createdAt: any;
 }

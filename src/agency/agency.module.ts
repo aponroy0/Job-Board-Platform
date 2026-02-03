@@ -7,7 +7,7 @@ import { Client } from './entities/client.entity';
 import { Job } from './entities/job.entity';
 import { Application } from './entities/application.entity';
 import { JwtModule } from '@nestjs/jwt';
-import { JwtAuthGuard } from './auth/guards/jwt.guard';
+import { JwtAuthGuard } from '../auth/jwt-auth.guard';
 
 @Module({
   imports: [
